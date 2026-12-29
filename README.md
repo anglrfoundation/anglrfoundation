@@ -43,7 +43,7 @@ Blocks, transactions, addresses, tokens and NFTs, over plain HTTP. Any site may 
 const API = 'https://index.anglr.fun/api';
 const token = await fetch(`${API}/tokens/prls`).then((r) => r.json());
 
-console.log(`${token.minted} of ${token.maxSupply} minted`);   // 2100000000 of 2100000000 minted
+console.log(`${token.minted} of ${token.maxSupply} minted`);
 ```
 
 ### Connect a wallet
@@ -68,7 +68,7 @@ console.log(`${accounts[0]} minted ${done.amount} ${done.tick}`);
 | [Launchpad](docs/launchpad.md) | What a launch writes to the chain, and how a trade settles |
 | [Ordinals](docs/ordinals.md) | NFTs whose owner, price and royalty the chain itself enforces. Not open yet |
 | [OP_CAT tokens](docs/op-cat-tokens.md) | Tokens with a pool nobody holds a key to. Not open yet |
-| [Examples](examples) | Four small programs with no packages to install |
+| [Examples](examples) | Three small programs and a page, with no packages to install |
 
 ### Talk to us
 

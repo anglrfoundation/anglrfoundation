@@ -42,14 +42,12 @@ The reference PRL-20 indexer rejects a deploy with any extra field, so the launc
 
 **The reveal**
 
-```sh
-envelopes
-  0   prl-20          deploy
-  1   prl-lp          config
-  2   the picture     image/png
-output
-  0   660 grain       to the creator: the deploy belongs here
-```
+| Place | What it is |
+| --- | --- |
+| Envelope 0 | `prl-20`: deploy |
+| Envelope 1 | `prl-lp`: config |
+| Envelope 2 | The picture, `image/png` |
+| Output 0 | 660 grain. To the creator: the deploy belongs here |
 
 | Field | Rule |
 | --- | --- |
@@ -65,11 +63,7 @@ From a page, all of this is one call, [`deploy()`](wallet-api.md#token-actions).
 ```js
 const t = await fetch('https://index.anglr.fun/api/tokens/ponscat').then((r) => r.json());
 const config = t.launchpadConfig ? JSON.parse(t.launchpadConfig.body) : null;
-console.log(config?.fee, config?.feeto);        // the price in grain, and who is paid
-```
-
-```sh
-curl https://index.anglr.fun/api/tokens/ponscat
+console.log(config?.fee, config?.feeto);
 ```
 
 ## The order book
@@ -84,18 +78,16 @@ Trades settle on Pearl in one transaction between seller and buyer. The launchpa
 
 ### The settlement
 
-`A purchase`
+**A purchase**
 
-```sh
-inputs
-  0      the buyer's coin
-  1      the seller's lot      # signed in advance, 0x83
-  2 ..   more of the buyer's coins, if needed
-outputs
-  0      the lot's postage     # to the buyer: the tokens land here
-  1      the price             # to the seller: what the seller's signature commits to
-  2 ..   the buyer's change
-```
+| Place | What it is |
+| --- | --- |
+| Input 0 | The buyer's coin |
+| Input 1 | The seller's lot. Signed in advance, 0x83 |
+| Inputs 2 and on | More of the buyer's coins, if needed |
+| Output 0 | The lot's postage. To the buyer: the tokens land here |
+| Output 1 | The price. To the seller: what the seller's signature commits to |
+| Outputs 2 and on | The buyer's change |
 
 - **Output 0 is the buyer's**, because that is where PRL-20 delivers a spent lot. This is not the layout Bitcoin's Ordinals marketplaces use.
 - **Whole lots only.** A listing is taken entire or not at all.
@@ -105,18 +97,14 @@ outputs
 - **Expiry and auctions.** A listing may carry `expiresAtHeight`. A Dutch auction is a series of signed listings at falling prices, each unlocked at a later block.
 - **Offers** are bids signed by the buyer. Accepting one makes a listing of exactly that amount and price, reserved for the bidder.
 
-From a page, use the wallet's [market actions](wallet-api.md#market-actions). To read the book:
+From a page, use the wallet's [market actions](wallet-api.md#market-actions). To read the book, cheapest per token first:
 
 ```js
 const API = 'https://api.anglr.fun/api';
 const { listings } = await fetch(`${API}/book?asset=ponscat&limit=20`).then((r) => r.json());
-for (const l of listings) {                       // cheapest per token first
+for (const l of listings) {
   console.log(l.listingId, l.amount, 'for', Number(l.priceGrain) / 1e8, 'PEARL');
 }
-```
-
-```sh
-curl 'https://api.anglr.fun/api/book?asset=ponscat&limit=20'
 ```
 
 **Listing**

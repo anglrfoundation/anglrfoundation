@@ -1,5 +1,3 @@
-// The newest blocks on Pearl.
-//   node examples/latest-blocks.mjs
 import { pearl } from './pearl.mjs';
 
 const { blocks } = await pearl('/blocks?limit=5');

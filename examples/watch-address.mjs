@@ -1,5 +1,3 @@
-// Tells you when an address is paid.
-//   node examples/watch-address.mjs prl1p...
 import { pearl, toPearl } from './pearl.mjs';
 
 const address = process.argv[2];
@@ -10,7 +8,7 @@ console.log(`${address} holds ${toPearl(balanceGrain)} PEARL. Watching.`);
 
 const seen = new Set((await pearl(`/addresses/${address}/history?limit=50`)).history.map((h) => h.txid));
 for (;;) {
-  await new Promise((r) => setTimeout(r, 20_000));                // a block comes every few minutes
+  await new Promise((r) => setTimeout(r, 20_000));
   try {
     const { history } = await pearl(`/addresses/${address}/history?limit=50`);
     for (const h of history.filter((x) => !seen.has(x.txid)).reverse()) {

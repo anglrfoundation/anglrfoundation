@@ -25,16 +25,14 @@ if (!anglr) console.log('Anglr Wallet is not installed');
 else console.log('Anglr Wallet', anglr.version);
 ```
 
-**Console**
+The provider cannot be changed by the page. It carries:
 
-```js
-const a = window.anglr;
-a.isAnglrWallet;          // true
-a.isPearlWallet;          // true: the mark that sites written for window.pearl look for
-a.version;                // '3.0.3'
-Object.isFrozen(a);       // true: nothing on the page can change it
-typeof a.mint;            // 'function', as is every call in these pages
-```
+| Field | What it is |
+| --- | --- |
+| `isAnglrWallet` | `true` |
+| `isPearlWallet` | `true`: the mark that sites written for `window.pearl` look for |
+| `version` | The wallet's version, such as `'3.0.3'` |
+| `requestAccounts`, `mint` and the rest | The calls in this guide |
 
 The provider says `isAnglrWallet: true` and its `version`. Check `isAnglrWallet`: other wallets may use similar names. Until version 0.25.50 the wallet answered only as `window.pearl`; it still takes that name too wherever nothing else holds it, but another wallet can, so look for `window.anglr` first.
 
@@ -62,7 +60,7 @@ Call it from a button press, not on page load: a prompt on every visit teaches p
 ```js
 connectButton.addEventListener('click', async () => {
   const { accounts } = await window.anglr.requestAccounts();
-  localStorage.setItem('address', accounts[0]);      // remember it for the next visit
+  localStorage.setItem('address', accounts[0]);
   showAccount(accounts[0]);
 });
 ```
@@ -81,18 +79,16 @@ On a later visit, find out quietly whether the site is still connected.
 
 ```js
 const now = await window.anglr.getAccounts();
-if (now.locked) showLocked();                        // connected; the wallet is locked
+if (now.locked) showLocked();
 else if (now.accounts.length) showAccount(now.accounts[0]);
-else showConnectButton();                            // not connected
+else showConnectButton();
 ```
 
-**Response**
-
-```js
-{ accounts: ['prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc'] }   // connected, unlocked
-{ accounts: [], locked: true }                                                       // connected, locked
-{ accounts: [] }                                                                     // not connected
-```
+| The site is | Response |
+| --- | --- |
+| Connected, and the wallet is unlocked | `{ accounts: ['prl1p…'] }` |
+| Connected, and the wallet is locked | `{ accounts: [], locked: true }` |
+| Not connected | `{ accounts: [] }` |
 
 ### `getNetwork()`
 
@@ -115,7 +111,7 @@ The wallet never signs messages or transactions a site hands it. What a site can
 try {
   await window.anglr.signTransaction(rawTx);
 } catch (err) {
-  console.log(err.code, err.message);   // NOT_SUPPORTED signing from a page is not available yet
+  console.log(err.code, err.message);
 }
 ```
 
@@ -150,13 +146,12 @@ const done = await window.anglr.mint({ tick: 'ponscat', count: 5 });
 
 **Errors**
 
-```js
-// err.code, and what to tell the user
-'SUPPLY_EXHAUSTED'        // fully minted, or fewer tokens left than this many mints
-'TERMS_CHANGED'           // the price moved after they approved; ask again
-'INSUFFICIENT_SPENDABLE'  // not enough PEARL for the payments and the network fee
-'NOT_TRADEABLE'           // the ticker is not a launchpad token
-```
+| Code | Meaning |
+| --- | --- |
+| `SUPPLY_EXHAUSTED` | Fully minted, or fewer tokens left than this many mints |
+| `TERMS_CHANGED` | The price moved after they approved; ask again |
+| `INSUFFICIENT_SPENDABLE` | Not enough PEARL for the payments and the network fee |
+| `NOT_TRADEABLE` | The ticker is not a launchpad token |
 
 ### `deploy({ tick, max, lim, ... })`
 
@@ -176,7 +171,7 @@ const launched = await window.anglr.deploy({
   tick: 'kelpy',
   max: '21000000',
   lim: '1000',
-  mintFeeGrain: '100000000',                    // 1 PEARL a mint, paid to this account
+  mintFeeGrain: '100000000',
   desc: 'A kelp forest, one mint at a time.',
 });
 ```
@@ -195,12 +190,12 @@ const launched = await window.anglr.deploy({
 
 **Errors**
 
-```js
-'TICKER_TAKEN'      // the ticker already exists on Pearl
-'DEPLOY_IN_FLIGHT'  // this wallet sent a deploy of that ticker in the last 15 minutes
-'TERMS_DIFFER'      // the cost rose since the window opened
-'WOULD_NOT_INDEX'   // the wallet checked its own bytes and they would not count; nothing was sent
-```
+| Code | Meaning |
+| --- | --- |
+| `TICKER_TAKEN` | The ticker already exists on Pearl |
+| `DEPLOY_IN_FLIGHT` | This wallet sent a deploy of that ticker in the last 15 minutes |
+| `TERMS_DIFFER` | The cost rose since the window opened |
+| `WOULD_NOT_INDEX` | The wallet checked its own bytes and they would not count; nothing was sent |
 
 What these two write to the chain, byte for byte, is under [PRL-20](prl-20.md#the-prl-20-standard) and [How a launch works](launchpad.md#how-a-launch-works).
 
@@ -229,8 +224,9 @@ Listings and offers for launchpad tokens, on the launchpad's order book. The sam
 
 Listing takes one transaction: the tokens are set apart as a lot (see [transfers](prl-20.md#how-prl-20-is-indexed)). `state` is `confirming` while that transaction waits for its block, after which the wallet publishes the listing by itself, or `publishing` when an existing lot of that exact amount was reused, in which case `commitTxid` is `null`.
 
+To sell 5,000 tokens for 2 PEARL the lot, off the book after three days:
+
 ```js
-// 5,000 tokens for 2 PEARL the lot, off the book after three days
 const listing = await window.anglr.list({
   tick: 'ponscat',
   amount: 5000,
@@ -256,10 +252,10 @@ const listing = await window.anglr.list({
 
 **Errors**
 
-```js
-'INSUFFICIENT_TOKENS'  // the account holds fewer tokens than amount
-'NOT_TRADEABLE'        // the token is not traded on the launchpad
-```
+| Code | Meaning |
+| --- | --- |
+| `INSUFFICIENT_TOKENS` | The account holds fewer tokens than amount |
+| `NOT_TRADEABLE` | The token is not traded on the launchpad |
 
 ### `buy({ listingId })`
 
@@ -275,12 +271,12 @@ if (listings.length) {
 
 **Errors**
 
-```js
-'LOT_GONE'        // the tokens were sold or moved first
-'TERMS_CHANGED'   // the listing changed after approval
-'BAD_LISTING'     // the seller's signature does not verify; nothing was signed
-'AUDIT_FAILED'    // the built purchase would have paid the wrong party; nothing was signed
-```
+| Code | Meaning |
+| --- | --- |
+| `LOT_GONE` | The tokens were sold or moved first |
+| `TERMS_CHANGED` | The listing changed after approval |
+| `BAD_LISTING` | The seller's signature does not verify; nothing was signed |
+| `AUDIT_FAILED` | The built purchase would have paid the wrong party; nothing was signed |
 
 ### `cancelListing({ listingId })`
 
@@ -303,7 +299,6 @@ const { offerId, expiresAtHeight } = await window.anglr.makeOffer({
   priceGrain: '150000000',
   expiresInHours: 24,
 });
-// later, to withdraw it
 await window.anglr.cancelOffer({ offerId });
 ```
 
@@ -320,28 +315,14 @@ The provider also carries `poolBuy`, `poolSell`, `poolPrepare` and `claimRewards
 
 `anglr#accountsChanged` fires on `window` as a `CustomEvent` whose `detail` is the array of addresses. It comes when the user connects the site, moves the site to another account, or unlocks the wallet. Only tabs open on the site's own origin hear it.
 
-**events.js**
-
 ```js
-// anglr#initialized is a plain Event, fired once as the provider arrives. It is
-// often over before your script runs, so look for window.anglr first, as
-// findAnglr() under "Detect the wallet" does.
-
-// The site's account: on connect, on a move to another account, on unlock.
 window.addEventListener('anglr#accountsChanged', (e) => {
   const [address] = e.detail;
   showAccount(address);
 });
 ```
 
-**Event**
-
-```js
-// What the listener receives:
-e instanceof CustomEvent;   // true
-e.type;                     // 'anglr#accountsChanged'
-e.detail;                   // ['prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc']
-```
+`anglr#initialized` is a plain `Event`, fired once as the provider arrives. It is often over before your script runs, so look for `window.anglr` first, as `findAnglr()` under [Detect the wallet](#detect-the-wallet) does.
 
 There is no event for a lock or a disconnect, and no `on()` or `removeListener()`: these are plain DOM events, so use `addEventListener`. A page learns that it was locked out or disconnected from its next `getAccounts()`. A page cannot disconnect itself; the user does that in the wallet, under Connected sites.
 
@@ -361,12 +342,12 @@ async function ask(action) {
     return await action();
   } catch (err) {
     switch (err.code) {
-      case 'REJECTED': return null;                                       // they said no: fine
+      case 'REJECTED': return null;
       case 'NOT_CONNECTED': await window.anglr.requestAccounts(); return ask(action);
       case 'BUSY': throw new Error('Finish the request already open in Anglr Wallet.');
       case 'TERMS_CHANGED': throw new Error('The price changed. Press the button again.');
       case 'UNAVAILABLE': throw new Error('Anglr Wallet could not be reached. Reload the page.');
-      default: throw err;                                                 // err.message says why
+      default: throw err;
     }
   }
 }

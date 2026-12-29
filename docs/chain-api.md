@@ -32,8 +32,8 @@ async function pearlApi(path) {
 }
 
 const health = await pearlApi('/health');
-const { blocks } = await pearlApi('/blocks?limit=1');        // the newest block
-console.log(health.indexedHeight === blocks[0].height);      // true, unless a block landed in between
+const { blocks } = await pearlApi('/blocks?limit=1');
+console.log(health.indexedHeight === blocks[0].height);
 ```
 
 ```sh
@@ -101,25 +101,13 @@ How far the index has read the chain. It answers as `/indexer/status` too. `outp
 curl https://index.anglr.fun/api/health
 ```
 
-```js
-const health = await fetch('https://index.anglr.fun/api/health').then((r) => r.json());
-const { indexedHeight, lastSyncedAt } = health;
-```
-
 ### `GET /blocks?limit=&before=`
 
 The newest blocks first. Page back with `before`, a height: the answer starts at the block below it.
 
 ```sh
 curl 'https://index.anglr.fun/api/blocks?limit=5'
-curl 'https://index.anglr.fun/api/blocks?limit=5&before=158153'   # 158152 and the four below it
-```
-
-```js
-const API = 'https://index.anglr.fun/api';
-const first = await fetch(`${API}/blocks?limit=5`).then((r) => r.json());
-const lowest = first.blocks.at(-1).height;
-const next = await fetch(`${API}/blocks?limit=5&before=${lowest}`).then((r) => r.json());
+curl 'https://index.anglr.fun/api/blocks?limit=5&before=158153'
 ```
 
 ### `GET /blocks/{height}`
@@ -130,24 +118,12 @@ One block and every transaction in it, in block order; the first is its coinbase
 curl https://index.anglr.fun/api/blocks/158153
 ```
 
-```js
-const block = await fetch('https://index.anglr.fun/api/blocks/158153').then((r) => r.json());
-const [reward, ...rest] = block.transactions;      // reward.coinbase === true
-console.log(`${block.txCount} transactions, mined ${block.blockTime}`);
-```
-
 ### `GET /tx/{txid}`
 
 One transaction: where it was mined, its fee, and every input and output, each output with the transaction that spent it.
 
 ```sh
 curl https://index.anglr.fun/api/tx/18b5a7ff911f2f2dadff4f78d656f9848557c99ae1f1ca28b9997e2f9c22875f
-```
-
-```js
-const txid = '18b5a7ff911f2f2dadff4f78d656f9848557c99ae1f1ca28b9997e2f9c22875f';
-const t = await fetch(`https://index.anglr.fun/api/tx/${txid}`).then((r) => r.json());
-const unspent = t.outputs.filter((o) => o.spentBy === null);
 ```
 
 ### `GET /tx/{txid}/status`
@@ -158,24 +134,12 @@ Whether a transaction is in a block. One the index has not read is asked of the 
 curl https://index.anglr.fun/api/tx/18b5a7ff911f2f2dadff4f78d656f9848557c99ae1f1ca28b9997e2f9c22875f/status
 ```
 
-```js
-const txid = '18b5a7ff911f2f2dadff4f78d656f9848557c99ae1f1ca28b9997e2f9c22875f';
-const url = `https://index.anglr.fun/api/tx/${txid}/status`;
-const { status, confirmations } = await fetch(url).then((r) => r.json());
-```
-
 ### `GET /transactions?kind=`
 
-Recent transactions of one kind, over the last 1,200 blocks, newest first. Leave `kind` out for all of them. `move` is an inscription changing hands.
+Recent transactions of one kind, over the last 1,200 blocks, newest first. Leave `kind` out for all of them. `window` in the answer says which heights it covers. `move` is an inscription changing hands.
 
 ```sh
 curl 'https://index.anglr.fun/api/transactions?kind=transfer&limit=10'
-```
-
-```js
-const url = 'https://index.anglr.fun/api/transactions?kind=transfer&limit=10';
-const r = await fetch(url).then((res) => res.json());
-console.log(r.window, r.hasNext);    // { fromHeight, toHeight }, and whether there is another page
 ```
 
 ### `GET /addresses/{address}/overview`
@@ -186,25 +150,12 @@ An address in one answer: its balance, all it has received and sent, and where i
 curl https://index.anglr.fun/api/addresses/prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc/overview
 ```
 
-```js
-const address = 'prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc';
-const o = await fetch(`https://index.anglr.fun/api/addresses/${address}/overview`).then((r) => r.json());
-const balance = BigInt(o.balanceGrain);
-```
-
 ### `GET /addresses/{address}/history`
 
 Everything an address has done, newest first, in pages of `limit` from `offset`.
 
 ```sh
 curl 'https://index.anglr.fun/api/addresses/prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc/history?limit=10&offset=10'
-```
-
-```js
-const address = 'prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc';
-const url = `https://index.anglr.fun/api/addresses/${address}/history?limit=10`;
-const { history } = await fetch(url).then((r) => r.json());
-const received = history.filter((h) => h.direction === 'received');
 ```
 
 ### `GET /addresses/{address}/utxos`
@@ -215,13 +166,6 @@ Every unspent output of an address, all in one answer. Never spend one marked `p
 curl https://index.anglr.fun/api/addresses/prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc/utxos
 ```
 
-```js
-const address = 'prl1pr5wm2rpvf2nacmetgumds52slgrew7cenpydr98pgkgsh09cmxjqkzv4jc';
-const url = `https://index.anglr.fun/api/addresses/${address}/utxos`;
-const { utxos } = await fetch(url).then((r) => r.json());
-const spendable = utxos.filter((u) => !u.protected);
-```
-
 ### `GET /search?q=`
 
 What a piece of text names: a height, a transaction id or block hash, an address, a ticker or an inscription id.
@@ -230,11 +174,10 @@ What a piece of text names: a height, a transaction id or block hash, an address
 curl 'https://index.anglr.fun/api/search?q=prls'
 ```
 
-```js
-const q = 'prls';
-const found = await fetch(`https://index.anglr.fun/api/search?q=${encodeURIComponent(q)}`)
-  .then((r) => r.json());
-// { kind: 'token', tick: 'prls' }
+**Response**
+
+```json
+{ "kind": "token", "tick": "prls" }
 ```
 
 ### `POST /tx/broadcast`
@@ -245,15 +188,6 @@ Sends a transaction you have already signed to the network. It spends real coins
 curl -X POST https://index.anglr.fun/api/tx/broadcast \
   -H 'content-type: application/json' \
   -d "{\"rawHex\":\"$SIGNED_TX_HEX\"}"
-```
-
-```js
-const res = await fetch('https://index.anglr.fun/api/tx/broadcast', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ rawHex: signedTxHex }),
-});
-const { ok, txid, error, message } = await res.json();
 ```
 
 ---

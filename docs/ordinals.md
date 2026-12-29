@@ -27,20 +27,21 @@ A piece lives at **output 0** of the transaction that last touched it, on 660 gr
 | 32 | `owner` | The key inside the owner's `prl1p…` address |
 | 8 | `price` | In grain. 0 means it is not for sale. |
 
+Pass `collectionScript` only for a piece still on the coin its mint made. The answer is an `OP_RETURN` of 32 bytes.
+
 `The script of output 1`
 
 ```js
 const bytes = (hex) => Uint8Array.from(hex.match(/../g), (x) => parseInt(x, 16));
 const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 
-// collectionScript only for a piece still on the coin its mint made
 async function stateScript({ id, fingerprint, owner, price }, collectionScript = '') {
   const number = (n) => [n & 255, (n >> 8) & 255, n >> 16];
   const grain = new Uint8Array(new BigUint64Array([BigInt(price)]).buffer);
   const minted = collectionScript ? [...bytes(collectionScript), ...number(id + 1)] : [];
   const state = [...minted, ...number(id), ...bytes(fingerprint), ...bytes(owner), ...grain];
   const hash = await crypto.subtle.digest('SHA-256', new Uint8Array(state));
-  return '6a20' + hex(new Uint8Array(hash));    // OP_RETURN, 32 bytes
+  return '6a20' + hex(new Uint8Array(hash));
 }
 ```
 
@@ -105,19 +106,17 @@ A lane is a coin that counts. Each mint spends it and puts it back with the next
 
 ### A mint
 
-`One piece, one transaction`
+**One piece, one transaction**
 
-```sh
-inputs
-  0      the lane
-  1 ..   PEARL from the minter
-outputs
-  0      the piece            # 660 grain
-  1      its state            # number, fingerprint, owner, price 0, the next number
-  2      the lane             # with the next number
-  3      the mint price       # to the payout; left out when the lane is free
-  ..     change
-```
+| Place | What it is |
+| --- | --- |
+| Input 0 | The lane |
+| Inputs 1 and on | PEARL from the minter |
+| Output 0 | The piece. 660 grain |
+| Output 1 | Its state. Number, fingerprint, owner, price 0, the next number |
+| Output 2 | The lane. With the next number |
+| Output 3 | The mint price. To the payout; left out when the lane is free |
+| More outputs | Change |
 
 No server takes part: the buyer's wallet builds the mint from the chain. A lane can mint 25 pieces a block, and lanes do not wait for each other, so a collection that expects a crowd should have several.
 
@@ -136,19 +135,17 @@ Every action on a piece spends it at input 0. The script that runs decides what 
 | **Buy** | Nobody but the buyer, for their own PEARL | The price to the owner, the royalty to `payout`, and the piece to the buyer with its price cleared |
 | **Burn** | The owner | The piece is gone, for good. Its number is not used again. |
 
-`Buying`
+**Buying**
 
-```sh
-inputs
-  0      the piece            # its state says the price
-  1 ..   PEARL from the buyer
-outputs
-  0      the piece            # 660 grain
-  1      its state            # the buyer is the owner, price 0
-  2      the price            # to the seller, in full
-  3      the royalty          # to the payout, on top of the price
-  ..     change
-```
+| Place | What it is |
+| --- | --- |
+| Input 0 | The piece. Its state says the price |
+| Inputs 1 and on | PEARL from the buyer |
+| Output 0 | The piece. 660 grain |
+| Output 1 | Its state. The buyer is the owner, price 0 |
+| Output 2 | The price. To the seller, in full |
+| Output 3 | The royalty. To the payout, on top of the price |
+| More outputs | Change |
 
 A listing is on the chain, not on a marketplace. Any site can show it, the buyer pays the seller directly, and the seller need not be there. It all happens or none of it does.
 
@@ -184,16 +181,16 @@ Three transactions are enough: the collection's creation, the one that made the 
 3. Read the state it was made with, and see that it hashes to output 1.
 4. Ask the node whether output 0 is still unspent.
 
+`tx` and `unspent` come from your node, by `getrawtransaction` and `gettxout`. `stateScript()` is under [The state of a piece](#the-state-of-a-piece).
+
 `Steps 3 and 4`
 
 ```js
-// tx and unspent come from your node: getrawtransaction and gettxout.
-// stateScript() is under "The state of a piece", above.
 async function holds({ tx, unspent, collectionScript, piece, justMinted }) {
   const [coin, state] = tx.vout;
   return coin.scriptPubKey.hex === collectionScript
     && state.scriptPubKey.hex === await stateScript(piece, justMinted ? collectionScript : '')
-    && unspent !== null;    // nobody has moved it since
+    && unspent !== null;
 }
 ```
 

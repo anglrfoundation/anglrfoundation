@@ -45,14 +45,14 @@ console.log(held.prl, held.tokens);
 
 ## 4. Ask for a mint
 
-The page names the token and how many mints. The wallet reads the price from the launchpad, shows the user what leaves and what arrives, and sends the transaction only when they approve.
+The page names the token and how many mints. The wallet reads the price from the launchpad, shows the user what leaves and what arrives, and sends the transaction only when they approve. If they say no, the call rejects with `REJECTED`.
 
 ```js
 try {
   const done = await anglr.mint({ tick: 'ponscat', count: 2 });
   console.log(`minted ${done.amount} ${done.tick} in ${done.txid}`);
 } catch (err) {
-  if (err.code !== 'REJECTED') throw err;      // REJECTED: the user said no
+  if (err.code !== 'REJECTED') throw err;
 }
 ```
 

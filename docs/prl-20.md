@@ -10,17 +10,25 @@ An inscription is carried in a taproot script that is revealed when its output i
 
 `Leaf script`
 
-```sh
-PUSH 32 bytes         # the owner's x-only public key
+```
+PUSH <owner key>
 OP_CHECKSIG
 OP_FALSE
 OP_IF
-  PUSH "prl-20"             # the marker
-  PUSH "application/json"   # the content type
-  OP_0                      # the separator: the opcode itself, not a pushed zero byte
-  PUSH body                 # the JSON, in pushes of at most 520 bytes
+  PUSH "prl-20"
+  PUSH "application/json"
+  OP_0
+  PUSH <body>
 OP_ENDIF
 ```
+
+| Part | What it is |
+| --- | --- |
+| `<owner key>` | The owner's x-only public key, 32 bytes |
+| `"prl-20"` | The marker |
+| `"application/json"` | The content type |
+| `OP_0` | The separator |
+| `<body>` | The JSON, in pushes of at most 520 bytes |
 
 - **Two transactions.** A *commit* pays to the taproot address made from that script; a *reveal* spends it by the script path, which puts the script, and so the JSON, on the chain. Pearl relays the pair back to back.
 - **Leaf version `0xc0`**, and an annex, if there is one, is ignored.
@@ -68,11 +76,7 @@ Reading one back from the chain:
 const API = 'https://index.anglr.fun/api';
 const id = '4766da0821b16075bb28a8adc8ce9cee6f8a4cde97ac4cc617761d89deea33cb:i0:n0';
 const { contentType, bodyBase64 } = await fetch(`${API}/inscriptions/${id}/content`).then((r) => r.json());
-const op = JSON.parse(atob(bodyBase64));       // { p: 'prl-20', op: 'deploy', tick: 'prls', ... }
-```
-
-```sh
-curl https://index.anglr.fun/api/inscriptions/4766da0821b16075bb28a8adc8ce9cee6f8a4cde97ac4cc617761d89deea33cb:i0:n0/content
+const op = JSON.parse(atob(bodyBase64));
 ```
 
 ## How PRL-20 is indexed
@@ -157,12 +161,6 @@ One token: what its deploy said, and how far its mint has come. `progress` is a 
 curl https://index.anglr.fun/api/tokens/prls
 ```
 
-```js
-const t = await fetch('https://index.anglr.fun/api/tokens/prls').then((r) => r.json());
-const left = BigInt(t.remaining);                 // amounts are strings: use BigInt
-console.log(t.complete ? 'minted out' : `${left} of ${t.maxSupply} left`);
-```
-
 **Response**
 
 ```json
@@ -190,11 +188,6 @@ Holders by amount, largest first. `share` is a percentage of what is held.
 
 ```sh
 curl 'https://index.anglr.fun/api/tokens/prls/holders?limit=5'
-```
-
-```js
-const { holders, total } = await fetch('https://index.anglr.fun/api/tokens/prls/holders?limit=5').then((r) => r.json());
-for (const h of holders) console.log(h.rank, h.address, h.amount, `${h.share}%`);
 ```
 
 ### `GET /addresses/{address}/balances`
