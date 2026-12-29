@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Anglr Wallet</title>
+<!-- One page, no packages. Serve this folder and open it on localhost:
+       npx serve examples
+     then go to /connect. The wallet does not answer pages opened as files. -->
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, sans-serif; background: #a9d9e6; color: #08263d; }
+  main { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 28px; border-radius: 22px; background: #fff; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.03em; }
+  p { margin: 0 0 20px; overflow-wrap: anywhere; }
+  button { width: 100%; padding: 13px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; color: #fff; background: #08263d; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 20px; }
+  dd { margin: 0; text-align: right; font-weight: 600; }
+</style>
+<main>
+  <h1 id="title">Connect a wallet</h1>
+  <p id="line">See what your address holds.</p>
+  <dl id="held"></dl>
+  <button id="go">Connect Anglr Wallet</button>
+</main>
+<script type="module">
+  const API = 'https://index.anglr.fun/api';
+  const $ = (id) => document.getElementById(id);
+
+  // The wallet is on the page already, or a moment behind it.
+  function findAnglr(timeoutMs = 1200) {
+    if (window.anglr?.isAnglrWallet) return Promise.resolve(window.anglr);
+    return new Promise((resolve) => {
+      const done = () => resolve(window.anglr?.isAnglrWallet ? window.anglr : null);
+      window.addEventListener('anglr#initialized', done, { once: true });
+      setTimeout(done, timeoutMs);
+    });
+  }
+
+  async function show(address) {
+    const { prl, tokens } = await fetch(`${API}/addresses/${address}/balances`).then((r) => r.json());
+    $('title').textContent = 'Connected';
+    $('line').textContent = address;
+    $('held').replaceChildren(...[['PEARL', prl], ...Object.entries(tokens)].flatMap(([name, amount]) => {
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = name.toUpperCase(); dd.textContent = amount;
+      return [dt, dd];
+    }));
+    $('go').hidden = true;
+  }
+
+  const anglr = await findAnglr();
+  if (!anglr) {
+    $('line').textContent = 'Anglr Wallet is not installed in this browser.';
+    $('go').textContent = 'Get Anglr Wallet';
+    $('go').onclick = () => { location.href = 'https://anglr.foundation/wallet'; };
+  } else {
+    // Already connected from an earlier visit? This never opens a window.
+    const { accounts } = await anglr.getAccounts();
+    if (accounts.length) await show(accounts[0]);
+
+    $('go').onclick = async () => {
+      $('go').disabled = true;
+      try {
+        const now = await anglr.requestAccounts();                 // opens "Connect this site?"
+        await show(now.accounts[0]);
+      } catch (err) {
+        $('line').textContent = err.code === 'REJECTED' ? 'Not connected.' : err.message;
+      } finally {
+        $('go').disabled = false;
+      }
+    };
+    window.addEventListener('anglr#accountsChanged', (e) => { if (e.detail[0]) show(e.detail[0]); });
+  }
+</script>
+</html>
